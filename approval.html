@@ -309,12 +309,22 @@
     .expand-editor-toolbar .btn-expand-trigger { color:var(--light); }
     .expand-editor-toolbar .btn-expand-trigger.on { border-color:var(--accent); color:var(--accent); }
     .expand-editor-hint { font-size:0.72rem; color:var(--mid); margin-left:auto; }
-    #expandEditorPreview { flex:1; overflow:auto; background:#ffffff; border:1px solid #cccccc; color:#111111; padding:16px 18px; font-size:0.95rem; line-height:1.7; border-radius:4px; white-space:pre-wrap; display:none; }
+    #expandEditorRich { flex:1; overflow:auto; background:#ffffff; border:1px solid #cccccc; color:#111111; padding:16px 18px; font-family:'Barlow',sans-serif; font-size:1rem; line-height:1.8; border-radius:4px; outline:none; white-space:pre-wrap; word-break:break-word; }
+    #expandEditorRich:focus { border-color:var(--accent); box-shadow:0 0 0 2px rgba(200,169,110,0.2); }
+    #expandEditorRich:empty::before, #expandEditorRich > div:only-child:has(> br:only-child)::before { content:attr(data-placeholder); color:#999; pointer-events:none; }
+    #expandEditorRich .doc-tbl { display:table; margin:0.3rem 0; }
+    #expandEditorRich .doc-tbl th, #expandEditorRich .doc-tbl td { border:1px solid #999; color:#111; min-width:70px; height:1.9em; padding:3px 8px; font-size:0.92rem; }
+    #expandEditorRich .doc-tbl td:focus-within, #expandEditorRich .doc-tbl th:focus-within { outline:2px solid var(--accent); }
+    #expandEditorRich .doc-img { cursor:default; border-color:#ccc; }
+    #expandEditorRich .img-uploading { color:#888; font-size:0.85rem; padding:0.4rem 0; }
+    .tbl-tools { display:inline-flex; gap:0.3rem; padding-left:0.5rem; border-left:1px solid var(--dark3); }
+    .tbl-tools .btn-expand-trigger { padding:6px 8px; }
+    #docContentPreview { display:none; margin-top:0.5rem; background:#0f0f0f; border:1px dashed var(--dark3); padding:0.8rem 1rem; font-size:0.85rem; line-height:1.6; white-space:pre-wrap; color:var(--light); max-height:360px; overflow:auto; }
+    #docContentPreview::before { content:'미리보기 / Preview'; display:block; font-size:0.7rem; color:var(--mid); letter-spacing:1px; margin-bottom:0.4rem; }
     /* 본문 표·이미지 렌더링 (상세보기 / 미리보기 공용) */
     .doc-tbl { border-collapse:collapse; margin:0.4rem 0; font-size:0.85rem; white-space:normal; max-width:100%; display:block; overflow-x:auto; }
     .doc-tbl th, .doc-tbl td { border:1px solid #555; padding:4px 10px; text-align:left; vertical-align:top; white-space:pre-wrap; }
-    .doc-tbl th { background:rgba(200,169,110,0.18); font-weight:600; }
-    #expandEditorPreview .doc-tbl th, #expandEditorPreview .doc-tbl td { border-color:#bbb; }
+    .doc-tbl th { background:rgba(200,169,110,0.18); font-weight:600; text-transform:none; letter-spacing:normal; font-family:inherit; font-size:inherit; color:inherit; }
     .doc-img { display:block; max-width:100%; max-height:600px; margin:0.4rem 0; border:1px solid #555; cursor:zoom-in; background:#fff; }
     .expand-editor-footer { padding:1rem 1.5rem; border-top:1px solid var(--dark3); display:flex; gap:0.8rem; justify-content:space-between; align-items:center; flex-shrink:0; }
     .char-count { font-size:0.8rem; color:var(--mid); font-family:'Barlow Condensed',sans-serif; letter-spacing:1px; }
@@ -573,6 +583,7 @@
             <button class="btn-expand-trigger" onclick="openExpandEditor()">⛶ 확대 편집 / Expand</button>
           </div>
           <textarea class="field-input-white" id="docContent" placeholder="Describe the purpose and details..." style="min-height:120px;"></textarea>
+          <div id="docContentPreview"></div>
         </div>
         <div class="form-group">
           <label class="field-label">📎 파일 첨부</label>
@@ -907,11 +918,16 @@
       <div class="expand-editor-toolbar">
         <button type="button" class="btn-expand-trigger" onclick="insertTableTemplate()">▦ 표 삽입 / Table</button>
         <button type="button" class="btn-expand-trigger" onclick="pasteInlineImageFromClipboard()">🖼 캡쳐 이미지 삽입 / Image</button>
-        <button type="button" class="btn-expand-trigger" id="expandPreviewBtn" onclick="toggleExpandPreview()">👁 미리보기 / Preview</button>
-        <span class="expand-editor-hint">💡 엑셀 범위 복사 → Ctrl+V 하면 표로, 캡쳐(Win+Shift+S) → Ctrl+V 하면 본문 이미지로 들어갑니다.</span>
+        <span class="tbl-tools">
+          <button type="button" class="btn-expand-trigger" onclick="tableAddRow()" title="현재 칸 아래에 행 추가">+ 행</button>
+          <button type="button" class="btn-expand-trigger" onclick="tableAddCol()" title="현재 칸 오른쪽에 열 추가">+ 열</button>
+          <button type="button" class="btn-expand-trigger" onclick="tableDelRow()" title="현재 행 삭제">− 행</button>
+          <button type="button" class="btn-expand-trigger" onclick="tableDelCol()" title="현재 열 삭제">− 열</button>
+          <button type="button" class="btn-expand-trigger" onclick="tableDelete()" title="표 전체 삭제">✕ 표</button>
+        </span>
+        <span class="expand-editor-hint">💡 엑셀 범위 복사 → Ctrl+V = 표 · 캡쳐(Win+Shift+S) → Ctrl+V = 이미지 · 표 안에서 Tab = 다음 칸</span>
       </div>
-      <textarea id="expandEditorText" placeholder="내용을 자유롭게 작성하세요..." oninput="updateCharCount()"></textarea>
-      <div id="expandEditorPreview"></div>
+      <div id="expandEditorRich" contenteditable="true" spellcheck="false" data-placeholder="내용을 자유롭게 작성하세요..." oninput="updateCharCount()"></div>
     </div>
     <div class="expand-editor-footer">
       <span class="char-count" id="expandCharCount">0 characters</span>
@@ -1465,33 +1481,47 @@ async function pasteAmazonLinkFromClipboard() {
   }
 }
 
-// ── 확대 편집 (target 필드 지원) ──
+// ── 확대 편집 (target 필드 지원) — 표·이미지가 그대로 보이는 편집기 ──
+// 편집은 화면에 보이는 표/이미지로 하고, 저장(적용) 시 텍스트로 변환:
+//   표   : | 항목 | 수량 |  (두번째 줄 |---| 이 있으면 첫 줄이 머리글)
+//   이미지: [이미지: https://...]
+// → 엑셀 내보내기·연동 note 등 기존 텍스트 사용처와 호환
 let _expandTargetId = 'docContent';
+function _rich() { return document.getElementById('expandEditorRich'); }
 function openExpandEditor(targetId) {
   _expandTargetId = targetId || 'docContent';
   const src = document.getElementById(_expandTargetId);
-  document.getElementById('expandEditorText').value = src ? src.value : '';
+  const ed = _rich();
+  ed.innerHTML = renderDocContent(src ? src.value : '', true);
+  _ensureTrailingLine(ed);
   updateCharCount();
-  setExpandPreview(false);
   document.getElementById('expandEditorModal').classList.add('open');
-  setTimeout(() => document.getElementById('expandEditorText').focus(), 100);
+  setTimeout(() => {
+    ed.focus();
+    const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }, 100);
 }
-function setExpandPreview(on) {
-  const ta = document.getElementById('expandEditorText');
-  const pv = document.getElementById('expandEditorPreview');
-  if (on) pv.innerHTML = renderDocContent(ta.value) || '<span style="color:#999">' + (IS_KR ? '내용 없음' : 'No content') + '</span>';
-  ta.style.display = on ? 'none' : '';
-  pv.style.display = on ? 'block' : 'none';
-  document.getElementById('expandPreviewBtn').classList.toggle('on', on);
+function closeExpandEditor() { document.getElementById('expandEditorModal').classList.remove('open'); }
+function applyExpandEditor() {
+  const tgt = document.getElementById(_expandTargetId);
+  if (tgt) {
+    tgt.value = richToText(_rich());
+    tgt.dispatchEvent(new Event('input', { bubbles: true }));
+    // textarea 변경 후 정형 폼 미리보기 갱신 (있을 경우)
+    if (currentStructuredKind && typeof renderStructuredContent === 'function') renderStructuredContent();
+  }
+  closeExpandEditor();
 }
-function toggleExpandPreview() {
-  setExpandPreview(document.getElementById('expandEditorPreview').style.display !== 'block');
+function updateCharCount() {
+  const len = richToText(_rich()).length;
+  document.getElementById('expandCharCount').textContent = len.toLocaleString() + (IS_KR ? '자' : ' characters');
 }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('expandEditorModal').classList.contains('open')) closeExpandEditor();
+});
 
-// ── 본문 표 / 이미지 지원 ──
-// 저장 형식은 일반 텍스트 그대로 (엑셀 내보내기·연동 note 호환):
-//   표   : | 항목 | 수량 |  ← 각 행이 | 로 시작/끝, 두번째 줄 |---|---| 이 있으면 첫 줄이 머리글
-//   이미지: [이미지: https://...]  (또는 [image: https://...])
+// ── 텍스트 ↔ 표시용 HTML ──
 function _escHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -1501,20 +1531,31 @@ function _splitPipeRow(line) {
 const _TBL_ROW = /^\s*\|.*\|\s*$/;
 const _TBL_SEP = /^\s*\|(\s*:?-{2,}:?\s*\|)+\s*$/;
 const _IMG_LINE = /^\s*\[(?:이미지|image|img)\s*:\s*(https:\/\/[^\s\]]+)\s*\]\s*$/i;
-function renderDocContent(text) {
+function _tableHtml(rows, hasHeader) {
+  const cols = Math.max(1, ...rows.map(r => r.length));
+  const tr = (r, tag) => '<tr>' + Array.from({ length: cols }, (_, k) => `<${tag}>${_escHtml(r[k] || '')}</${tag}>`).join('') + '</tr>';
+  return '<table class="doc-tbl">' + rows.map((r, k) => tr(r, hasHeader && k === 0 ? 'th' : 'td')).join('') + '</table>';
+}
+function _imgHtml(url, forEditor) {
+  const u = _escHtml(url);
+  const img = `<img class="doc-img" src="${u}" alt="image" loading="lazy">`;
+  return forEditor ? img : `<a href="${u}" target="_blank" rel="noopener">${img}</a>`;
+}
+// forEditor=true 이면 확대 편집기용 (링크 없이, 줄 단위 div)
+function renderDocContent(text, forEditor) {
   const lines = String(text || '').split('\n');
   const out = [];
   let buf = [];
-  const flush = () => { if (buf.length) { out.push('<div>' + _escHtml(buf.join('\n')) + '</div>'); buf = []; } };
+  const flush = () => {
+    if (!buf.length) return;
+    if (forEditor) buf.forEach(l => out.push('<div>' + (l ? _escHtml(l) : '<br>') + '</div>'));
+    else out.push('<div>' + _escHtml(buf.join('\n')) + '</div>');
+    buf = [];
+  };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const img = line.match(_IMG_LINE);
-    if (img) {
-      flush();
-      const u = _escHtml(img[1]);
-      out.push(`<a href="${u}" target="_blank" rel="noopener"><img class="doc-img" src="${u}" alt="image" loading="lazy"></a>`);
-      continue;
-    }
+    if (img) { flush(); out.push(_imgHtml(img[1], forEditor)); continue; }
     if (_TBL_ROW.test(line) && !_TBL_SEP.test(line)) {
       const rows = [];
       let hasHeader = false;
@@ -1526,9 +1567,7 @@ function renderDocContent(text) {
       i--;
       if (rows.length < 2 && !hasHeader) { buf.push(line); continue; } // 한 줄짜리 |..| 는 그냥 텍스트
       flush();
-      const cols = Math.max(...rows.map(r => r.length));
-      const tr = (r, tag) => '<tr>' + Array.from({ length: cols }, (_, k) => `<${tag}>${_escHtml(r[k] || '')}</${tag}>`).join('') + '</tr>';
-      out.push('<table class="doc-tbl">' + rows.map((r, k) => tr(r, hasHeader && k === 0 ? 'th' : 'td')).join('') + '</table>');
+      out.push(_tableHtml(rows, hasHeader));
       continue;
     }
     buf.push(line);
@@ -1537,11 +1576,53 @@ function renderDocContent(text) {
   return out.join('');
 }
 
-// TSV(엑셀/구글시트 복사) → 파이프 표 텍스트. 표가 아니면 null
-function tsvToPipeTable(tsv) {
+// 편집기 DOM → 저장 텍스트
+function richToText(root) {
+  let out = '';
+  const nl = () => { if (out && !out.endsWith('\n')) out += '\n'; };
+  // innerText는 CSS(text-transform 등) 영향을 받으므로 DOM 텍스트 기준으로 추출
+  const cellText = c => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = c.innerHTML.replace(/<br\s*\/?>|<\/(div|p)>/gi, ' ');
+    return (tmp.textContent || '').replace(/ /g, ' ').replace(/\s+/g, ' ').replace(/\|/g, '｜').trim();
+  };
+  const walk = node => {
+    for (const n of node.childNodes) {
+      if (n.nodeType === 3) { out += n.nodeValue.replace(/ /g, ' '); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName;
+      if (tag === 'BR') { out += '\n'; continue; }
+      if (tag === 'IMG') {
+        const src = n.getAttribute('src') || '';
+        if (/^https:\/\//i.test(src)) { nl(); out += `[이미지: ${src}]\n`; }
+        continue;
+      }
+      if (tag === 'TABLE') {
+        const rows = Array.from(n.rows).map(tr => Array.from(tr.cells));
+        if (!rows.length) continue;
+        nl();
+        const cols = Math.max(...rows.map(r => r.length));
+        rows.forEach((r, k) => {
+          out += '| ' + Array.from({ length: cols }, (_, j) => (r[j] ? cellText(r[j]) : '') || ' ').join(' | ') + ' |\n';
+          if (k === 0 && r.some(c => c.tagName === 'TH')) out += '|' + Array(cols).fill('---').join('|') + '|\n';
+        });
+        continue;
+      }
+      if (n.classList && n.classList.contains('img-uploading')) continue;
+      const block = /^(DIV|P|H[1-6]|LI|UL|OL|BLOCKQUOTE|PRE|SECTION)$/.test(tag);
+      if (block) nl();
+      walk(n);
+      if (block) nl();
+    }
+  };
+  walk(root);
+  return out.replace(/[ \t]+$/gm, '').replace(/\n+$/, '').replace(/^\n+/, '');
+}
+
+// 엑셀/구글시트 복사(TSV) → 2차원 배열. 표가 아니면 null
+function parseTsv(tsv) {
   const s = String(tsv || '').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
   if (!s.includes('\t')) return null;
-  // 따옴표로 감싼 셀(셀 내 줄바꿈) 처리
   const rows = [[]]; let cell = '', q = false;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
@@ -1557,39 +1638,124 @@ function tsvToPipeTable(tsv) {
   rows[rows.length - 1].push(cell);
   const cols = Math.max(...rows.map(r => r.length));
   if (cols < 2) return null;
-  const fmt = r => '| ' + Array.from({ length: cols }, (_, k) => (r[k] || '').replace(/\|/g, '｜').replace(/\n/g, ' ').trim() || ' ').join(' | ') + ' |';
-  const lines = rows.map(fmt);
+  return rows.map(r => Array.from({ length: cols }, (_, k) => (r[k] || '').replace(/\n/g, ' ').trim()));
+}
+function tsvToPipeTable(tsv) {
+  const rows = parseTsv(tsv);
+  if (!rows) return null;
+  const cols = rows[0].length;
+  const lines = rows.map(r => '| ' + r.map(c => c.replace(/\|/g, '｜') || ' ').join(' | ') + ' |');
   if (rows.length > 1) lines.splice(1, 0, '|' + Array(cols).fill('---').join('|') + '|');
   return lines.join('\n');
 }
 
-function _insertAtCursor(ta, text) {
-  const st = ta.selectionStart ?? ta.value.length, en = ta.selectionEnd ?? st;
-  const before = ta.value.slice(0, st), after = ta.value.slice(en);
-  // 표/이미지는 독립된 줄이어야 인식되므로 앞뒤 줄바꿈 보정
-  const pre = before && !before.endsWith('\n') ? '\n' : '';
-  const post = after && !after.startsWith('\n') ? '\n' : '';
-  const ins = pre + text + post;
-  ta.value = before + ins + after;
-  const pos = before.length + ins.length;
-  ta.selectionStart = ta.selectionEnd = pos;
-  ta.focus();
-  ta.dispatchEvent(new Event('input', { bubbles: true }));
+// ── 편집기 조작 ──
+function _ensureTrailingLine(ed) {
+  // 표/이미지 앞뒤에 커서를 둘 수 있도록 빈 줄 보장
+  const isBlock = el => !el || el.tagName === 'TABLE' || el.tagName === 'IMG' || el.classList.contains('img-uploading');
+  if (isBlock(ed.lastElementChild)) ed.insertAdjacentHTML('beforeend', '<div><br></div>');
+  if (isBlock(ed.firstElementChild)) ed.insertAdjacentHTML('afterbegin', '<div><br></div>');
+}
+function _caretInEditor() {
+  const ed = _rich(), s = getSelection();
+  if (!s.rangeCount || !ed.contains(s.anchorNode)) {
+    ed.focus();
+    const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false);
+    s.removeAllRanges(); s.addRange(r);
+  }
+}
+// 커서 위치에 블록(표/이미지) 삽입 — 표 안에 커서가 있으면 표 뒤에
+function _insertBlockHtml(html) {
+  const ed = _rich();
+  _caretInEditor();
+  const s = getSelection();
+  const inTbl = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement).closest('#expandEditorRich table');
+  if (inTbl) {
+    inTbl.insertAdjacentHTML('afterend', html + '<div><br></div>');
+  } else {
+    document.execCommand('insertHTML', false, html + '<div><br></div>');
+  }
+  _ensureTrailingLine(ed);
+  updateCharCount();
+}
+function _focusCell(cell) {
+  if (!cell) return;
+  const r = document.createRange(); r.selectNodeContents(cell); r.collapse(false);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+}
+function _currentCell() {
+  const s = getSelection();
+  if (!s.rangeCount) return null;
+  const n = s.anchorNode; if (!n) return null;
+  const el = n.nodeType === 1 ? n : n.parentElement;
+  const c = el && el.closest('td,th');
+  return c && _rich().contains(c) ? c : null;
 }
 
 function insertTableTemplate() {
-  const ta = document.getElementById('expandEditorText');
-  setExpandPreview(false);
   const ans = prompt(IS_KR ? '표 크기 (행 x 열, 머리글 포함)\n예: 4x3' : 'Table size (rows x cols, incl. header)\ne.g. 4x3', '4x3');
   if (!ans) return;
   const m = ans.match(/(\d+)\s*[x×*,\s]\s*(\d+)/i);
   if (!m) { alert(IS_KR ? '형식: 4x3' : 'Format: 4x3'); return; }
   const r = Math.min(Math.max(+m[1], 2), 50), c = Math.min(Math.max(+m[2], 1), 12);
-  const head = '| ' + Array.from({ length: c }, (_, k) => (IS_KR ? '항목' : 'Col') + (k + 1)).join(' | ') + ' |';
-  const sep = '|' + Array(c).fill('---').join('|') + '|';
-  const body = Array.from({ length: r - 1 }, () => '|' + Array(c).fill('   ').join('|') + '|');
-  _insertAtCursor(ta, [head, sep, ...body].join('\n'));
+  const head = Array.from({ length: c }, (_, k) => (IS_KR ? '항목' : 'Col') + (k + 1));
+  const rows = [head, ...Array.from({ length: r - 1 }, () => Array(c).fill(''))];
+  _insertBlockHtml(_tableHtml(rows, true));
 }
+function tableAddRow() {
+  const cell = _currentCell();
+  if (!cell) { alert(IS_KR ? '표 안의 칸을 먼저 클릭하세요.' : 'Click a table cell first.'); return; }
+  const tr = cell.parentElement;
+  const nr = document.createElement('tr');
+  nr.innerHTML = Array.from(tr.cells).map(() => '<td></td>').join('');
+  tr.after(nr);
+  _focusCell(nr.cells[cell.cellIndex]);
+  updateCharCount();
+}
+function tableAddCol() {
+  const cell = _currentCell();
+  if (!cell) { alert(IS_KR ? '표 안의 칸을 먼저 클릭하세요.' : 'Click a table cell first.'); return; }
+  const idx = cell.cellIndex;
+  Array.from(cell.closest('table').rows).forEach(tr => {
+    const ref = tr.cells[idx];
+    const nc = document.createElement(ref && ref.tagName === 'TH' ? 'th' : 'td');
+    if (ref) ref.after(nc); else tr.appendChild(nc);
+  });
+  _focusCell(cell.parentElement.cells[idx + 1]);
+  updateCharCount();
+}
+function tableDelRow() {
+  const cell = _currentCell(); if (!cell) { alert(IS_KR ? '표 안의 칸을 먼저 클릭하세요.' : 'Click a table cell first.'); return; }
+  const tbl = cell.closest('table');
+  if (tbl.rows.length <= 1) { tableDelete(); return; }
+  cell.parentElement.remove();
+  updateCharCount();
+}
+function tableDelCol() {
+  const cell = _currentCell(); if (!cell) { alert(IS_KR ? '표 안의 칸을 먼저 클릭하세요.' : 'Click a table cell first.'); return; }
+  const tbl = cell.closest('table'), idx = cell.cellIndex;
+  if (tbl.rows[0].cells.length <= 1) { tableDelete(); return; }
+  Array.from(tbl.rows).forEach(tr => tr.cells[idx] && tr.cells[idx].remove());
+  updateCharCount();
+}
+function tableDelete() {
+  const cell = _currentCell(); if (!cell) { alert(IS_KR ? '표 안의 칸을 먼저 클릭하세요.' : 'Click a table cell first.'); return; }
+  if (!confirm(IS_KR ? '이 표를 삭제할까요?' : 'Delete this table?')) return;
+  cell.closest('table').remove();
+  _ensureTrailingLine(_rich());
+  updateCharCount();
+}
+// 표 안에서 Tab → 다음 칸 (마지막 칸이면 행 추가), Shift+Tab → 이전 칸
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !document.getElementById('expandEditorModal').classList.contains('open')) return;
+  const cell = _currentCell(); if (!cell) return;
+  e.preventDefault();
+  const cells = Array.from(cell.closest('table').querySelectorAll('th,td'));
+  const i = cells.indexOf(cell);
+  if (e.shiftKey) { if (i > 0) _focusCell(cells[i - 1]); return; }
+  if (i < cells.length - 1) _focusCell(cells[i + 1]);
+  else tableAddRow();
+});
 
 // 캡쳐 이미지를 NAS에 업로드하고 URL 반환 (첨부 목록에는 넣지 않음)
 async function uploadInlineImage(blob) {
@@ -1604,7 +1770,36 @@ async function uploadInlineImage(blob) {
   if (!res.ok || !data.url) throw new Error(data.error || ('HTTP ' + res.status));
   return 'https://routesystem-nas.tail66c283.ts.net' + data.url;
 }
-async function insertInlineImage(ta, blob) {
+function _insertAtCursor(ta, text) {
+  const st = ta.selectionStart ?? ta.value.length, en = ta.selectionEnd ?? st;
+  const before = ta.value.slice(0, st), after = ta.value.slice(en);
+  // 표/이미지는 독립된 줄이어야 인식되므로 앞뒤 줄바꿈 보정
+  const pre = before && !before.endsWith('\n') ? '\n' : '';
+  const post = after && !after.startsWith('\n') ? '\n' : '';
+  const ins = pre + text + post;
+  ta.value = before + ins + after;
+  const pos = before.length + ins.length;
+  ta.selectionStart = ta.selectionEnd = pos;
+  ta.focus();
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+// 편집기: 업로드 중 표시 → 완료되면 이미지로 교체
+async function insertInlineImageRich(blob) {
+  const id = 'up_' + Date.now();
+  _insertBlockHtml(`<div class="img-uploading" id="${id}" contenteditable="false">⏳ ${IS_KR ? '이미지 업로드 중…' : 'Uploading image…'}</div>`);
+  const ph = document.getElementById(id);
+  try {
+    const url = await uploadInlineImage(blob);
+    if (ph) ph.outerHTML = _imgHtml(url, true);
+  } catch (e) {
+    if (ph) ph.remove();
+    alert((IS_KR ? '이미지 업로드 실패: ' : 'Image upload failed: ') + (e.message || e));
+  }
+  _ensureTrailingLine(_rich());
+  updateCharCount();
+}
+// 일반 본문 textarea: [이미지: URL] 텍스트로
+async function insertInlineImageText(ta, blob) {
   const token = `[${IS_KR ? '이미지 업로드 중' : 'uploading image'}… ${Date.now()}]`;
   _insertAtCursor(ta, token);
   try {
@@ -1617,62 +1812,80 @@ async function insertInlineImage(ta, blob) {
   ta.dispatchEvent(new Event('input', { bubbles: true }));
 }
 async function pasteInlineImageFromClipboard() {
-  const ta = document.getElementById('expandEditorText');
-  setExpandPreview(false);
   if (!navigator.clipboard || !navigator.clipboard.read) {
-    alert(IS_KR ? '본문 입력칸을 클릭한 뒤 Ctrl+V 로 붙여넣으세요.' : 'Click in the editor and press Ctrl+V.');
+    alert(IS_KR ? '편집 영역을 클릭한 뒤 Ctrl+V 로 붙여넣으세요.' : 'Click in the editor and press Ctrl+V.');
     return;
   }
   try {
     for (const item of await navigator.clipboard.read()) {
       const type = item.types.find(t => t.startsWith('image/'));
-      if (type) { await insertInlineImage(ta, await item.getType(type)); return; }
+      if (type) { await insertInlineImageRich(await item.getType(type)); return; }
     }
     alert(IS_KR ? '클립보드에 이미지가 없습니다.\nWin+Shift+S 로 먼저 캡쳐하세요.' : 'No image in clipboard.');
   } catch (e) {
-    alert(IS_KR ? '클립보드 접근이 거부되었습니다. 본문 입력칸에서 Ctrl+V 를 사용하세요.' : 'Clipboard access denied. Use Ctrl+V in the editor.');
+    alert(IS_KR ? '클립보드 접근이 거부되었습니다. 편집 영역에서 Ctrl+V 를 사용하세요.' : 'Clipboard access denied. Use Ctrl+V in the editor.');
   }
 }
 
-// 본문 입력칸(일반·확대) 붙여넣기: 이미지 → 본문 이미지, 엑셀 범위 → 표
+// 붙여넣기: 이미지 → 본문 이미지, 엑셀 범위 → 표, 그 외 → 서식 없는 텍스트
 // capture 단계에서 처리해 기존 전역 paste(첨부 업로드) 핸들러보다 먼저 가로챔
 document.addEventListener('paste', (e) => {
-  const ta = e.target;
-  if (!ta || (ta.id !== 'docContent' && ta.id !== 'expandEditorText') || ta.readOnly) return;
+  const t = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement);
+  if (!t) return;
+  const ed = t.closest('#expandEditorRich');
+  const isTa = !ed && (t.id === 'docContent') && !t.readOnly;
+  if (!ed && !isTa) return;
   const cd = e.clipboardData; if (!cd) return;
   const imgItem = Array.from(cd.items || []).find(it => it.type && it.type.startsWith('image/'));
   const plain = cd.getData('text/plain');
-  const table = tsvToPipeTable(plain);
-  if (table) {
-    e.preventDefault(); e.stopPropagation();
-    _insertAtCursor(ta, table);
+  const rows = parseTsv(plain);
+  e.stopPropagation();
+  if (ed) {
+    e.preventDefault();
+    if (rows) {
+      // 표 칸 안에서 붙여넣으면 그 칸부터 채움, 아니면 새 표
+      const cell = _currentCell();
+      if (cell) {
+        const tbl = cell.closest('table');
+        const r0 = cell.parentElement.rowIndex, c0 = cell.cellIndex;
+        rows.forEach((r, i) => {
+          while (tbl.rows.length <= r0 + i) {
+            const nr = tbl.insertRow(); nr.innerHTML = Array.from(tbl.rows[0].cells).map(() => '<td></td>').join('');
+          }
+          r.forEach((v, j) => { const c = tbl.rows[r0 + i].cells[c0 + j]; if (c) c.textContent = v; });
+        });
+      } else {
+        _insertBlockHtml(_tableHtml(rows, rows.length > 1));
+      }
+    } else if (imgItem && !plain) {
+      const blob = imgItem.getAsFile(); if (blob) insertInlineImageRich(blob);
+    } else if (plain) {
+      document.execCommand('insertText', false, _currentCell() ? plain.replace(/\s*\n\s*/g, ' ') : plain);
+    }
+    updateCharCount();
     return;
   }
+  // 일반 본문 textarea
+  if (rows) { e.preventDefault(); _insertAtCursor(t, tsvToPipeTable(plain)); return; }
   // 엑셀은 이미지(미리보기)도 같이 넣어주므로 텍스트가 없을 때만 이미지로 처리
   if (imgItem && !plain) {
-    const blob = imgItem.getAsFile();
-    if (!blob) return;
-    e.preventDefault(); e.stopPropagation();
-    insertInlineImage(ta, blob);
+    const blob = imgItem.getAsFile(); if (!blob) return;
+    e.preventDefault();
+    insertInlineImageText(t, blob);
   }
 }, true);
-function closeExpandEditor() { document.getElementById('expandEditorModal').classList.remove('open'); }
-function applyExpandEditor() {
-  const tgt = document.getElementById(_expandTargetId);
-  if (tgt) {
-    tgt.value = document.getElementById('expandEditorText').value;
-    // textarea 변경 후 정형 폼 미리보기 갱신 (있을 경우)
-    if (currentStructuredKind && typeof renderStructuredContent === 'function') renderStructuredContent();
-  }
-  closeExpandEditor();
+
+// 일반 본문 칸 아래: 표·이미지가 있으면 실제 모양 미리보기
+function updateDocContentPreview() {
+  const ta = document.getElementById('docContent');
+  const pv = document.getElementById('docContentPreview');
+  if (!ta || !pv) return;
+  const v = ta.value || '';
+  const has = v.split('\n').some(l => _IMG_LINE.test(l)) || /^\s*\|.*\|\s*\n\s*\|.*\|/m.test(v);
+  pv.style.display = has ? 'block' : 'none';
+  if (has) pv.innerHTML = renderDocContent(v);
 }
-function updateCharCount() {
-  const len = document.getElementById('expandEditorText').value.length;
-  document.getElementById('expandCharCount').textContent = len.toLocaleString() + (IS_KR ? '자' : ' characters');
-}
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.getElementById('expandEditorModal').classList.contains('open')) closeExpandEditor();
-});
+document.addEventListener('input', e => { if (e.target && e.target.id === 'docContent') updateDocContentPreview(); });
 
 // ── Firebase 저장 ──
 // ⚠️ saveData()는 더 이상 사용 금지: 클라이언트의 stale docCounter로 Firestore counter를
@@ -3116,7 +3329,7 @@ function initNewPage() {
   // 신규 작성 모드: 폼 초기화
   buildApproverLine(); buildCcLine();
   uploadedFiles = []; renderFileList();
-  ['docType','docTitle','docContent'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
+  ['docType','docTitle','docContent'].forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; }); updateDocContentPreview();
   document.getElementById('docPriority').value = 'Normal';
   // UI 원래대로
   document.getElementById('newPageTag').textContent   = 'Create';
@@ -3167,7 +3380,7 @@ function editDoc(docId) {
       renderStructuredContent();
     } else {
       hideStructuredPanel();
-      document.getElementById('docContent').value = doc.content || '';
+      document.getElementById('docContent').value = doc.content || ''; updateDocContentPreview();
     }
 
     // 결재라인 복원
@@ -3747,7 +3960,7 @@ function applyApprovalTemplate(t) {
       const docContent = document.getElementById('docContent');
       const cur = (docContent.value || '').trim();
       if (!cur || confirm('본문에 이미 입력된 내용이 있습니다.\n템플릿 양식으로 덮어쓸까요?')) {
-        docContent.value = t.content_template;
+        docContent.value = t.content_template; updateDocContentPreview();
       }
     }
   }
@@ -4182,7 +4395,7 @@ async function submitDoc(status) {
       const banner = document.getElementById('viPrefillBanner');
       if (banner) banner.remove();
     }
-    ['docType','docTitle','docContent'].forEach(id => document.getElementById(id).value = '');
+    ['docType','docTitle','docContent'].forEach(id => document.getElementById(id).value = ''); updateDocContentPreview();
     document.getElementById('docPriority').value = 'Normal';
     hideStructuredPanel();
     uploadedFiles = []; renderFileList();
